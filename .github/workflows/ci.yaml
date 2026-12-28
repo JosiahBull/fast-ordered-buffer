@@ -39,8 +39,10 @@ jobs:
         with:
           toolchain: nightly
           components: rustfmt
-      - name: Install just
-        run: cargo install just
+      - name: Install CI tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just,cargo-mutants,cargo-deny,cargo-semver-checks
       - name: Rustfmt
         run: just fmt
       - uses: dtolnay/rust-toolchain@master
@@ -51,10 +53,5 @@ jobs:
         run: |
           cargo --version
           rustc --version
-      - name: Install cargo-mutants
-        run: |
-          cargo install cargo-mutants
-          cargo install cargo-deny
-          cargo install cargo-semver-checks
       - name: Run tests
         run: just test
