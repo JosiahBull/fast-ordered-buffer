@@ -111,8 +111,7 @@ where
         // our queue of futures.
         while this
             .max
-            .map(|max| this.in_progress_queue.len() < max.get())
-            .unwrap_or(true)
+            .is_none_or(|max| this.in_progress_queue.len() < max.get())
         {
             match this.stream.as_mut().poll_next(cx) {
                 Poll::Ready(Some(fut)) => {
@@ -136,11 +135,11 @@ where
             this.pending_release.push(Pending { id, output });
         }
 
-        if let Some(next) = this.pending_release.peek() {
-            if next.id == *this.waiting_for {
-                *this.waiting_for += 1;
-                return Poll::Ready(Some(this.pending_release.pop().unwrap().output));
-            }
+        if let Some(next) = this.pending_release.peek()
+            && next.id == *this.waiting_for
+        {
+            *this.waiting_for += 1;
+            return Poll::Ready(Some(this.pending_release.pop().unwrap().output));
         }
 
         // If more values are still coming from the stream, we're not done yet
