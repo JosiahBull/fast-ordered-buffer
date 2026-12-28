@@ -351,3 +351,20 @@ async fn test_concurrency_zero() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn full_buffer_stops_pulling_futures_at_the_limit() {
+    let pulled = std::cell::Cell::new(0);
+    let mut buffer = stream::iter(0..4)
+        .map(|_| {
+            pulled.set(pulled.get() + 1);
+            future::pending::<()>()
+        })
+        .fast_ordered_buffer(2);
+
+    // Nothing completes, so repeated polls must leave both slots occupied.
+    for _ in 0..2 {
+        assert!(futures::poll!(buffer.next()).is_pending());
+        assert_eq!(pulled.get(), 2);
+    }
+}
